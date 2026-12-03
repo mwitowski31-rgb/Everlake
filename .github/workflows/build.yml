@@ -1,0 +1,40 @@
+name: Build EverLakeKits
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Extract project
+        run: |
+          mkdir build-src
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          unzip -q "$ZIP_FILE" -d build-src
+          POM_FILE=$(find build-src -name pom.xml -print -quit)
+          echo "POM_FILE=$POM_FILE" >> "$GITHUB_ENV"
+
+      - name: Build plugin
+        run: mvn -f "$POM_FILE" clean package
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: EverLakeKits-1.0.0
+          path: build-src/**/target/*.jar
